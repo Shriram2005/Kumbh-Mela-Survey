@@ -175,7 +175,7 @@ function AdminPage() {
       // 4 - Satisfied
       "Satisfied": 4, "संतुष्ट": 4, "समाधानी": 4,
       // 3 - Neutral
-      "Neutral": 3, "तटस्थ": 3, "ठीक-ठाक / सामान्य (Neutral)": 3, "ठीक-ठाक / मध्यम (Neutral)": 3,
+      "Neutral": 3, "तटस्थ": 3, "ठीक-ठाक / सामान्य": 3, "ठीक-ठाक / मध्यम": 3, "ठीक-ठाक / सामान्य (Neutral)": 3, "ठीक-ठाक / मध्यम (Neutral)": 3,
       // 2 - Dissatisfied
       "Dissatisfied": 2, "असंतोषजनक": 2, "असंतोषजनक / खराब": 2, "असमाधानी": 2,
       // 1 - Very Dissatisfied

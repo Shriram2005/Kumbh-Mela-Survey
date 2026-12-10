@@ -1189,12 +1189,10 @@ function SurveyPage() {
                     question.exclusiveOptionIndex !== undefined &&
                     optIdx === question.exclusiveOptionIndex;
 
-                  const selectedList = current.text
-                    ? current.text
-                        .split(", ")
-                        .map((s) => s.trim())
-                        .filter(Boolean)
-                    : [];
+                  const selectedList = parseCheckboxSelections(
+                    current.text,
+                    question.options![lang]
+                  );
 
                   const isChecked = isOther
                     ? selectedList.some(
@@ -1282,12 +1280,10 @@ function SurveyPage() {
                 {/* Other text input for Checkboxes */}
                 {question.allowOther && (() => {
                   const otherOpt = question.options![lang][question.options![lang].length - 1]!;
-                  const selectedList = current.text
-                    ? current.text
-                        .split(", ")
-                        .map((s) => s.trim())
-                        .filter(Boolean)
-                    : [];
+                  const selectedList = parseCheckboxSelections(
+                    current.text,
+                    question.options![lang]
+                  );
 
                   const isOtherChecked = selectedList.some(
                     (s) =>
@@ -1734,6 +1730,61 @@ function CityInput({
       />
     </div>
   );
+}
+
+// ─── Checkbox Parsing Helper ────────────────────────────────────────────────
+function parseCheckboxSelections(
+  text: string | undefined,
+  options: string[]
+): string[] {
+  const remaining = text?.trim();
+  if (!remaining) return [];
+
+  if (!options.some((opt) => opt.includes(", "))) {
+    return remaining
+      .split(", ")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  const sortedOpts = [...options].sort((a, b) => b.length - a.length);
+  const selected: string[] = [];
+  let cursor = remaining;
+
+  while (cursor.length > 0) {
+    const matched = sortedOpts.find(
+      (opt) =>
+        cursor === opt ||
+        cursor.startsWith(opt + ", ") ||
+        cursor.startsWith(opt + " - ") ||
+        cursor.startsWith(opt + ": ")
+    );
+
+    if (matched && (cursor.startsWith(matched + " - ") || cursor.startsWith(matched + ": "))) {
+      let endIdx = cursor.length;
+      for (const nextOpt of sortedOpts) {
+        const idx = cursor.indexOf(", " + nextOpt, matched.length);
+        if (idx !== -1 && idx < endIdx) {
+          endIdx = idx;
+        }
+      }
+      selected.push(cursor.slice(0, endIdx).trim());
+      cursor = cursor.slice(endIdx).replace(/^,\s*/, "");
+    } else if (matched) {
+      selected.push(matched);
+      cursor = cursor.slice(matched.length).replace(/^,\s*/, "");
+    } else {
+      const nextComma = cursor.indexOf(", ");
+      if (nextComma === -1) {
+        selected.push(cursor.trim());
+        break;
+      }
+      selected.push(cursor.slice(0, nextComma).trim());
+      cursor = cursor.slice(nextComma + 2);
+    }
+  }
+
+  return selected.filter(Boolean);
 }
 
 // ─── Institutional Header ───────────────────────────────────────────────────
