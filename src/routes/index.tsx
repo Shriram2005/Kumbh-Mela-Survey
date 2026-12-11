@@ -56,20 +56,56 @@ export const Route = createFileRoute("/")({
   component: SurveyPage,
 });
 
-const QUICK_CITIES = [
-  "Nashik",
-  "Trimbakeshwar",
-  "Prayagraj",
-  "Haridwar",
-  "Ujjain",
-  "Pune",
-  "Mumbai",
-  "Delhi",
-  "Varanasi",
-  "Nagpur",
-  "Indore",
-  "Ahmedabad",
-];
+const QUICK_CITIES: Record<Lang, string[]> = {
+  en: [
+    "Nashik",
+    "Trimbakeshwar",
+    "Prayagraj",
+    "Haridwar",
+    "Ujjain",
+    "Pune",
+    "Mumbai",
+    "Delhi",
+    "Varanasi",
+    "Nagpur",
+    "Indore",
+    "Ahmedabad",
+  ],
+  hi: [
+    "नासिक",
+    "त्र्यंबकेश्वर",
+    "प्रयागराज",
+    "हरिद्वार",
+    "उज्जैन",
+    "पुणे",
+    "मुंबई",
+    "दिल्ली",
+    "वाराणसी",
+    "नागपुर",
+    "इंदौर",
+    "अहमदाबाद",
+  ],
+  mr: [
+    "नाशिक",
+    "त्र्यंबकेश्वर",
+    "प्रयागराज",
+    "हरिद्वार",
+    "उज्जैन",
+    "पुणे",
+    "मुंबई",
+    "दिल्ली",
+    "वाराणसी",
+    "नागपूर",
+    "इंदूर",
+    "अहमदाबाद",
+  ],
+};
+
+const QUICK_CITIES_LABEL: Record<Lang, string> = {
+  en: "Quick select popular cities:",
+  hi: "प्रमुख शहर चुनें:",
+  mr: "प्रमुख शहरे निवडा:",
+};
 
 function SurveyPage() {
   const [lang, setLang] = useState<Lang | null>(null);
@@ -1605,7 +1641,7 @@ function SurveyPage() {
 function CityInput({
   value,
   onChange,
-  lang: _lang,
+  lang,
   t,
   onEnter,
 }: {
@@ -1629,7 +1665,7 @@ function CityInput({
         try {
           const { latitude, longitude } = pos.coords;
           const res = await fetch(
-            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=${lang}`
           );
           if (res.ok) {
             const data = await res.json();
@@ -1666,10 +1702,10 @@ function CityInput({
       {/* Quick Select Chips */}
       <div>
         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
-          Quick select popular cities:
+          {QUICK_CITIES_LABEL[lang]}
         </span>
         <div className="flex flex-wrap gap-1.5 sm:gap-2">
-          {QUICK_CITIES.map((c) => {
+          {QUICK_CITIES[lang].map((c) => {
             const isSelected = value.toLowerCase() === c.toLowerCase();
             return (
               <button

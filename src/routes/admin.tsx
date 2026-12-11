@@ -346,11 +346,26 @@ function AdminPage() {
     ].filter((l) => l.value > 0);
 
     // 5. City distribution (Q3)
+    const CITY_CANONICAL: Record<string, string> = {
+      "नासिक": "Nashik", "नाशिक": "Nashik",
+      "त्र्यंबकेश्वर": "Trimbakeshwar",
+      "प्रयागराज": "Prayagraj",
+      "हरिद्वार": "Haridwar",
+      "उज्जैन": "Ujjain",
+      "पुणे": "Pune",
+      "मुंबई": "Mumbai",
+      "दिल्ली": "Delhi",
+      "वाराणसी": "Varanasi",
+      "नागपुर": "Nagpur", "नागपूर": "Nagpur",
+      "इंदौर": "Indore", "इंदूर": "Indore",
+      "अहमदाबाद": "Ahmedabad",
+    };
     const cityMap = new Map<string, number>();
     responses.forEach((r) => {
       const city = r.answers["city"]?.text?.trim();
       if (city) {
-        const cleanCity = city.charAt(0).toUpperCase() + city.slice(1);
+        const canonical = CITY_CANONICAL[city] ?? city;
+        const cleanCity = canonical.charAt(0).toUpperCase() + canonical.slice(1);
         cityMap.set(cleanCity, (cityMap.get(cleanCity) ?? 0) + 1);
       }
     });
