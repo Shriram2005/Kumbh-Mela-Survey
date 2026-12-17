@@ -24,7 +24,13 @@ import {
   MessageCircle,
   MapPin,
   Sparkles,
+  Lock,
+  Eye,
+  EyeOff,
+  LogOut,
+  Loader2,
 } from "lucide-react";
+import { loginAdmin, verifyAdminSession } from "@/lib/admin-auth";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -129,8 +135,16 @@ async function exportToExcel(responses: StoredResponse[]) {
   writeFile(wb, `kumbh-mela-survey-responses-${Date.now()}.xlsx`);
 }
 
+const ADMIN_TOKEN_KEY = "kumbh_admin_token";
+
 // ─── Component ───────────────────────────────────────────────────────────────
 function AdminPage() {
+  const [authStatus, setAuthStatus] = useState<"checking" | "unauthenticated" | "authenticated">("checking");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [loggingIn, setLoggingIn] = useState(false);
+
   const [responses, setResponses] = useState<StoredResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -156,8 +170,70 @@ function AdminPage() {
   };
 
   useEffect(() => {
-    fetchResponses();
+    let active = true;
+    const token =
+      typeof window !== "undefined" ? window.sessionStorage.getItem(ADMIN_TOKEN_KEY) : null;
+
+    if (!token) {
+      setAuthStatus("unauthenticated");
+      return;
+    }
+
+    verifyAdminSession({ data: { token } })
+      .then((res) => {
+        if (!active) return;
+        if (res.valid) {
+          setAuthStatus("authenticated");
+          fetchResponses();
+        } else {
+          window.sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+          setAuthStatus("unauthenticated");
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setAuthStatus("unauthenticated");
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!password.trim()) {
+      setAuthError("Please enter the admin password.");
+      return;
+    }
+    setLoggingIn(true);
+    setAuthError(null);
+    try {
+      const res = await loginAdmin({ data: { password } });
+      if (res.ok && res.token) {
+        window.sessionStorage.setItem(ADMIN_TOKEN_KEY, res.token);
+        setPassword("");
+        setAuthStatus("authenticated");
+        fetchResponses();
+      } else {
+        setAuthError(res.error || "Incorrect password.");
+      }
+    } catch {
+      setAuthError("Authentication failed. Please try again.");
+    } finally {
+      setLoggingIn(false);
+    }
+  };
+
+  const handleLogout = () => {
+    if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+    }
+    setResponses([]);
+    setPassword("");
+    setAuthError(null);
+    setAuthStatus("unauthenticated");
+  };
 
   // Stats
   const stats = useMemo(() => {
@@ -459,6 +535,90 @@ function AdminPage() {
     }
   };
 
+  if (authStatus === "checking") {
+    return (
+      <div className="admin-root flex min-h-screen items-center justify-center px-4">
+        <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+          <Loader2 className="h-5 w-5 animate-spin text-primary" />
+          <span>Verifying session…</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (authStatus !== "authenticated") {
+    return (
+      <div className="admin-root flex min-h-screen items-center justify-center px-4 py-10">
+        <div className="w-full max-w-sm rounded-2xl border border-border bg-card p-6 sm:p-7 shadow-lg">
+          <div className="flex flex-col items-center text-center mb-6">
+            <img
+              src="/kkwlogo.png"
+              alt="K K Wagh Logo"
+              className="h-12 w-auto object-contain mb-3"
+            />
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-[11px] font-semibold uppercase tracking-wider mb-2">
+              <Lock className="h-3 w-3" />
+              <span>Admin Access</span>
+            </div>
+            <h1 className="text-xl font-bold text-foreground">Kumbh Mela Survey Admin</h1>
+            <p className="text-xs text-muted-foreground mt-1">
+              Enter the administrator password to view responses and analytics.
+            </p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label htmlFor="admin-password" className="block text-xs font-semibold text-foreground mb-1.5">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="admin-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  autoFocus
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (authError) setAuthError(null);
+                  }}
+                  placeholder="Enter admin password"
+                  className="w-full min-h-[44px] pl-3.5 pr-10 py-2.5 text-sm rounded-xl border border-border bg-background outline-none transition-all focus:border-primary focus:ring-3 focus:ring-primary/10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            {authError && (
+              <div
+                role="alert"
+                className="px-3.5 py-2.5 rounded-xl bg-destructive/10 border border-destructive/20 text-xs font-medium text-destructive"
+              >
+                {authError}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loggingIn}
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold shadow-sm transition-all hover:bg-primary/90 disabled:opacity-50"
+            >
+              {loggingIn && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>{loggingIn ? "Signing in…" : "Unlock Dashboard"}</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="admin-root">
       {/* ── Header ─────────────────────────────────────────────────────────── */}
@@ -503,6 +663,15 @@ function AdminPage() {
               <span className="admin-btn-label">
                 {exporting ? "Exporting…" : "Export Excel (21 Qs)"}
               </span>
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="admin-btn admin-btn-ghost"
+              title="Lock / Sign out"
+            >
+              <LogOut className="admin-btn-icon" />
+              <span className="admin-btn-label">Lock</span>
             </button>
           </div>
         </div>
